@@ -8,6 +8,7 @@ on:
       artifact_name:   { required: false, type: string, default: IoTDeployer }
       device_name:     { required: true,  type: string }
       config_from_repo: { required: false, type: boolean, default: false }
+      runner_label:    { required: false, type: string, default: dotnet }
 
 permissions:
   contents: read
@@ -16,7 +17,7 @@ permissions:
 
 jobs:
   deploy:
-    runs-on: [self-hosted, dotnet]
+    runs-on: [self-hosted, "${{ inputs.runner_label }}"]
     environment: ${{ inputs.environment }}
 
     env:
@@ -67,13 +68,13 @@ jobs:
 
           if ($servicePid -gt 0) {
             Wait-Process -Id $servicePid -Timeout 30 -ErrorAction SilentlyContinue
-          }
 
-          Get-CimInstance Win32_Process -Filter "ParentProcessId=$servicePid" -ErrorAction SilentlyContinue |
-            ForEach-Object {
-              Write-Warning "Killuji osiřelý child proces $($_.Name) (PID $($_.ProcessId))"
-              Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
-            }
+            Get-CimInstance Win32_Process -Filter "ParentProcessId=$servicePid" -ErrorAction SilentlyContinue |
+              ForEach-Object {
+                Write-Warning "Killuji osiřelý child proces $($_.Name) (PID $($_.ProcessId))"
+                Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
+              }
+          }
 
       - name: Kopírování souborů
         shell: powershell
